@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "arable-land-detection"
+version = "0.1.0"
+description = "Arable land detection from Sentinel-2 NDVI statistics: acquisition, classification, mosaic, sieve, vectorise, finalise"
+requires-python = ">=3.10"
+dependencies = [
+  "numpy", "pandas", "geopandas", "shapely>=2", "pyogrio", "rasterio", "pyyaml", "psutil", "scipy",
+  "earthengine-api", "google-auth", "google-cloud-storage", "requests",
+]
+
+license = {text = "MIT"}
+readme = "README.md"
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+arable_land = ["*.yaml"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

@@ -1,0 +1,69 @@
+# Processing defaults (inputs, classification, mosaic, sieve, vectorize, finalize, classes, run).
+# Values marked "legacy" are the ones the v1.6 notebook used; change them only on purpose.
+
+inputs:
+  source: stack              # stack: one 4-band file per grid | legacy_manifest: four single-band rasters per grid
+  stack_dir: phenology       # under the job folder
+  stack_pattern: "grid_{grid_id}.tif"
+  legacy_manifest: null      # CSV path (legacy source only); columns below hold local paths or gs:// uris
+  manifest_columns:
+    max: max_ndvi_historical_uri
+    min: min_ndvi_historical_uri
+    std: std_ndvi_historical_uri
+    current: current_ndvi_uri
+  bands:                     # band descriptions in the 4-band file
+    max: max_ndvi_historical
+    min: min_ndvi_historical
+    std: std_ndvi_historical
+    current: current_ndvi
+
+classification:
+  thresholds: {max: 0.7, min: 0.3, std: 0.10, current: 0.275}   # legacy v1.6
+  codes: {trees_min: 3, trees_std: 4, target: 5, retained: 2, below: 1}   # legacy; rule order is fixed in code
+  nodata: 0
+  compress: lzw              # legacy
+  tile: 256
+  window_rows: 512           # rows read per window (multiple of tile)
+  worker_memory_mb: 512      # planning figure per worker process
+
+mosaic:
+  compress: lzw              # legacy
+  bigtiff: "YES"             # legacy
+  tile: 256
+  mem_limit_mb: 1024         # rasterio merge chunking limit
+
+sieve:                       # legacy v1.6 values (sizes 9 / 12 / 15 as executed, not as commented)
+  nodata_value: 0
+  compress: lzw
+  memory_factor: 12          # planning: peak bytes of RAM per pixel, whole raster in memory (measured 6.7-8.9)
+  passes:
+    - {name: p1_agnostic, size: 9, connectivity: 8, protected_values: null}
+    - {name: p2_protected, size: 12, connectivity: 8, protected_values: [5]}
+    - {name: p3_absorb_into_5, size: 15, connectivity: 8, protected_values: [5], absorb_into_protected: true}
+
+vectorize:
+  target_classes: [1, 2, 3, 4, 5]   # legacy
+  connectivity: 8                   # legacy
+  batch_size: 150000                # legacy: features built and written per batch
+  batch_max_vertices: 1000000       # a batch also closes at this many vertices (~200 bytes each while built)
+  memory_factor: 32                 # planning: peak bytes per pixel (measured 15.6-26.9 with streaming batches)
+
+finalize:
+  acre_m2: 4046.8564224
+  legacy_acre_factor: 0.000247105   # legacy field area_acres keeps the legacy factor
+  area_decimals: 3
+  thread_min_items: 2000            # legacy
+  chunks_per_thread: 16
+  make_valid_method: structure      # legacy: linework (~10x slower). structure: same pieces on raster outlines;
+                                    # any polygon whose result is invalid or changes area (> 1e-9 relative) is
+                                    # redone with linework, so a kept structure result never changes area
+
+classes:                            # class_id -> label (legacy) and output `predicted` code
+  1: {label: Non-Agriculturable, predicted: 4}
+  2: {label: Historical Agri Land, predicted: 286}
+  3: {label: Trees/Forests, predicted: 285}
+  4: {label: Trees/Forests, predicted: 285}
+  5: {label: Arable Land, predicted: 34}
+
+run:
+  strategy: new              # new | resume_latest (decided once per command)

@@ -1,0 +1,83 @@
+# Acquisition defaults. A user config (configs/local/<job>.yaml) overrides any key.
+# Values marked "legacy" are the ones the notebooks used; change them only on purpose.
+
+aoi:
+  name: null                 # job name; output folder <work_dir>/<name>
+  path: null                 # AOI vector file (any format geopandas reads)
+
+paths:
+  work_dir: runs             # relative to the config file's folder unless absolute
+
+auth:
+  key_file: null             # service-account JSON (path; relative to the config file's folder unless absolute)
+  project: null              # Earth Engine / Cloud project id
+  high_volume_url: https://earthengine-highvolume.googleapis.com
+  workload_tag: arable-land-acquisition
+  http_pool_size: 64         # connections kept open to Earth Engine (must be >= concurrent requests)
+
+grid:
+  cell_acres: 5000           # square cell side = sqrt(cell_acres * 4046.8564224) m (legacy)
+  file: grid_cells.gpkg
+
+phenology:
+  s2_collection: COPERNICUS/S2_SR_HARMONIZED          # legacy
+  cloud_collection: COPERNICUS/S2_CLOUD_PROBABILITY   # legacy
+  landcover_collection: ESA/WorldCover/v200           # legacy
+  landcover_band: Map
+  landcover_exclude: [50, 80]                         # legacy: built-up, permanent water
+  history_start: null        # YYYY-MM-DD, inclusive
+  history_end: null          # YYYY-MM-DD, exclusive (Earth Engine filterDate)
+  current:
+    use_mosaic: false        # false: one date; true: two dates, top date drawn over bottom date
+    single_date: null        # null -> history_end (legacy)
+    bottom_date: null
+    top_date: null
+  cloud_mask:                # s2cloudless mask (legacy values)
+    prob: 70                 # cloud probability threshold (%)
+    dark: 0.15               # NIR (B8) reflectance below this = dark pixel
+    dist: 1                  # shadow projection distance (km)
+    buf: 50                  # dilation buffer (m)
+    water_scl: 6             # SCL class excluded from dark pixels
+    erode_radius: 2          # focal_min radius (pixels)
+    shadow_scale: 100        # reproject scale (m) of the shadow projection
+    mask_scale: 20           # reproject scale (m) of the final mask
+  output:
+    crs: EPSG:4326           # legacy export CRS
+    scale_m: 10              # legacy export scale; pixel size = degrees(scale_m / 6378137)
+    bands: [max_ndvi_historical, min_ndvi_historical, std_ndvi_historical, current_ndvi]
+
+acquisition:
+  route: compute_pixels      # compute_pixels (direct to the local machine) | gcs_export (batch export -> GCS -> local machine)
+  reuse_gcs: true            # look for a matching copy under gcs.prefix before any Earth Engine request
+  gcs:
+    bucket: null
+    prefix: null             # object prefix; files go to <prefix>/<aoi name>/<params hash>/grid_<id>.tif
+  compute_pixels:
+    tile_px: 512             # request tile side (pixels); heavy image, keep small
+    min_tile_px: 64          # tiles are not split below this side
+    max_request_bytes: 33554432   # 32 MiB, under the service limit of 48 MB
+    max_concurrent_requests: 32   # all cells together; keep <= ~40
+    attempts: 5              # tries per tile before it is split (or fails at min_tile_px)
+    backoff_max_s: 60
+    sentinel: -9999.0        # masked pixels are sent as this value and stored as NaN
+  gcs_export:
+    max_pixels: 10000000000000
+    max_queued_tasks: 3000   # Earth Engine project queue limit (READY + RUNNING)
+    queue_safety_margin: 0.9
+    submit_attempts: 5       # submissions per cell for transient errors (quota, unavailable, ...)
+    heavy_resubmits: 1       # extra submissions after a memory / time-out error (each one costs compute)
+    task_list_max_pages: 200 # pages of 500 operations read to find running tasks; more pages -> stop with an error
+    poll_start_s: 10
+    poll_max_s: 60
+    timeout_h: 12            # give up waiting after this long
+    download_threads: auto   # auto -> resources.io_threads
+  output:
+    compress: deflate
+    predictor: 3
+    block_px: 256
+
+resources:
+  cpus: auto
+  memory_fraction: 0.6
+  io_threads: auto
+  cpu_workers: auto

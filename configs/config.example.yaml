@@ -1,0 +1,26 @@
+# Example job config. Copy to configs/local/<job>.yaml (git-ignored) and fill in your values.
+# Every key not set here falls back to src/arable_land/defaults_*.yaml.
+
+aoi:
+  name: my_area                    # job name; outputs go to <work_dir>/my_area/
+  path: /path/to/aoi.gpkg          # any vector file geopandas can read
+
+paths:
+  work_dir: ../../runs             # relative to this file's folder unless absolute
+
+auth:
+  key_file: /path/to/service_account.json   # Earth Engine + Cloud Storage service account (never commit it)
+  project: your-earth-engine-project
+
+grid:
+  cell_acres: 5000                 # size of one square grid cell
+
+phenology:
+  history_start: "2025-01-01"      # inclusive
+  history_end: "2026-07-24"        # exclusive; also the "current" date unless current.single_date is set
+
+acquisition:
+  route: compute_pixels            # compute_pixels | gcs_export
+  gcs:                             # needed for gcs_export, and for reusing earlier exports
+    bucket: your-bucket
+    prefix: arable_land/phenology/
