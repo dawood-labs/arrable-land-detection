@@ -1,0 +1,15 @@
+# Ignore everything by default: data, runs, keys and local configs never get tracked
+*
+!*/
+
+# Tracked files
+!.gitignore
+!README.md
+!LICENSE
+!pyproject.toml
+!configs/config.example.yaml
+!src/arable_land/**/*.py
+!src/arable_land/*.yaml
+!tests/*.py
+!legacy/*.ipynb
+!legacy/README.md
